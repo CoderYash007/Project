@@ -1,0 +1,32 @@
+# docker-compose.yml
+version: '3.9'
+
+services:
+  # This service runs your data pipeline
+  pipeline:
+    build: .
+    env_file:
+      - .env # Securely loads your API keys
+    command: python run_pipeline.py
+    volumes:
+      - ./ais_data.csv:/app/ais_data.csv # Mount your ship data file
+
+  # This service runs your AI analysis
+  analysis:
+    build: .
+    env_file:
+      - .env
+    command: python run_ai_agents.py
+    depends_on:
+      - pipeline # Ensures the pipeline runs before the analysis
+
+  # This service runs your Streamlit dashboard
+  dashboard:
+    build: .
+    env_file:
+      - .env
+    command: streamlit run dashboard.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501" # Exposes the dashboard on your local machine at port 8501
+    depends_on:
+      - analysis # Ensures analysis runs before dashboard starts
